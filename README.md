@@ -3,10 +3,11 @@
 Script de automação para instalação em lote de impressoras de rede (Brother, Epson, Canon) em ambientes com Linux, desenvolvido especialmente para escolas e empresas. Ele evita o trabalho manual repetitivo configurando todas as impressoras listadas via um arquivo `.json`.
 
 ## ✨ Funcionalidades
-- Instalação silenciosa de drivers nativos das marcas mais usadas (via `pamac`).
+- Instalação silenciosa de drivers nativos das marcas mais usadas (via `yay` / AUR).
 - Suporte à tecnologia moderna **Driverless (IPP Everywhere)**, ideal para as novas Canon MAXIFY, eliminando compilações lentas de drivers.
 - Atribuição automática de PPDs específicos (ex: Brother).
 - Configuração automática do papel para **A4** para evitar travamentos de página.
+- Cópias via software (`cupsManualCopies=true`), política de reenvio automático (`ErrorPolicy=retry-job`) e limpeza de workarounds antigos de duplex (`cupsBackSide`).
 - Geração de relatório ao final da execução.
 
 ## ⚙️ Como Usar (Para Profissionais de TI)
@@ -35,4 +36,4 @@ sudo ./instalador_rede_escola.sh
 Pronto! O script vai baixar a ferramenta `jq` para ler o seu JSON, procurar e instalar os drivers, criar as impressoras no CUPS e confirmar a configuração de tamanho A4.
 
 ---
-**Nota:** O instalador foi desenhado usando o gerenciador de pacotes `pamac` (Arch Linux / Manjaro / BigLinux). Se você estiver usando Debian/Ubuntu, edite a linha 22 do script `.sh` substituindo `pamac build` por `apt install` e altere os nomes dos pacotes de drivers para a versão `.deb` equivalente.
+**Nota:** O instalador foi desenhado usando o gerenciador de pacotes `yay` (Arch Linux / Manjaro / BigLinux). Se você estiver usando Debian/Ubuntu, edite a linha 29 do script `.sh` substituindo o comando pelo equivalente `apt install` e altere os nomes dos pacotes de drivers para a versão `.deb` correspondente.

@@ -10,11 +10,13 @@ if [ "$EUID" -ne 0 ]; then
   exit
 fi
 
-# Verifica se o arquivo JSON existe no mesmo diretório
-JSON_FILE="impressoras.json"
+# Obtém o diretório real onde o script reside
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+JSON_FILE="$SCRIPT_DIR/impressoras.json"
+
 if [ ! -f "$JSON_FILE" ]; then
-    echo "ERRO: Arquivo '$JSON_FILE' não encontrado no diretório atual!"
-    echo "Certifique-se de baixar o repositório completo ou criar o arquivo JSON."
+    echo "ERRO: Arquivo '$JSON_FILE' não encontrado!"
+    echo "Certifique-se de manter o arquivo 'impressoras.json' na mesma pasta do script."
     exit 1
 fi
 
@@ -30,9 +32,9 @@ echo "[1/4] Verificando e Instalando Drivers Base e Utilitários..."
 # Instala drivers da Brother, Epson e Canon (cnijfilter2 para fallback quando Canon estiver offline)
 sudo -u "$USUARIO_REAL" yay -S --noconfirm --needed brother-dcp-l2540dw-lpr-bin brother-dcp-l2540dw-cups-bin epson-inkjet-printer-escpr cnijfilter2 jq
 
-# Corrige bug de inversão do verso no duplex das impressoras Canon (adiciona cupsBackSide: Rotated)
-if [ -f "/usr/share/cups/model/canongx7000.ppd" ] && ! grep -q "cupsBackSide" "/usr/share/cups/model/canongx7000.ppd"; then
-    sed -i '/\*CloseUI: \*Duplex/a \*cupsBackSide: Rotated' "/usr/share/cups/model/canongx7000.ppd"
+# Remove eventual workaround antigo de cupsBackSide: Rotated (corrigido na raiz em libcupsfilters >= 2.2.1.r80)
+if [ -f "/usr/share/cups/model/canongx7000.ppd" ] && grep -q "cupsBackSide: Rotated" "/usr/share/cups/model/canongx7000.ppd"; then
+    sed -i '/\*cupsBackSide: Rotated/d' "/usr/share/cups/model/canongx7000.ppd"
 fi
 
 echo ""
@@ -42,7 +44,7 @@ systemctl disable --now cups-browsed 2>/dev/null
 systemctl mask cups-browsed 2>/dev/null
 systemctl enable --now cups
 systemctl enable --now avahi-daemon 2>/dev/null
-cupsctl --remote-any --share-printers
+cupsctl --remote-any --share-printers ErrorPolicy=retry-job MaxClients=500 --no-debug-logging
 
 # Função auxiliar para instalar impressoras
 instalar_impressora() {
@@ -58,6 +60,12 @@ instalar_impressora() {
     fi
     
     echo " -> Configurando: $NOME ($MODELO) no IP $IP"
+
+    # Checa conectividade rápida com o IP da impressora (timeout 1 segundo)
+    if ! ping -c 1 -W 1 "$IP" >/dev/null 2>&1; then
+        echo "    ⚠️  Atenção: O IP $IP não respondeu ao ping (impressora offline ou bloqueando ICMP)."
+    fi
+
     lpadmin -x "$NOME" 2>/dev/null
     
     # Cria a impressora com a Descrição (-D) igual ao Nome da impressora
@@ -80,10 +88,15 @@ instalar_impressora() {
         lpadmin -p "$NOME" -E -v "socket://$IP:9100" -m "$PPD" -D "$NOME"
     fi
     
-    # Força A4, habilita compartilhamento na rede e corrige bug de múltiplas cópias via software no CUPS
-    lpadmin -p "$NOME" -E -o PageSize=A4 -o media=A4 -o printer-is-shared=true -o cupsManualCopies=true
+    # Força A4, habilita compartilhamento na rede, retry-job e corrige bug de múltiplas cópias via software no CUPS
+    lpadmin -p "$NOME" -E -o PageSize=A4 -o media=A4 -o printer-is-shared=true -o cupsManualCopies=true -o printer-error-policy=retry-job
     cupsenable "$NOME" 2>/dev/null
     cupsaccept "$NOME" 2>/dev/null
+
+    # Garante que não reste workaround antigo de cupsBackSide: Rotated no PPD da fila
+    if [ -f "/etc/cups/ppd/$NOME.ppd" ] && grep -q "cupsBackSide: Rotated" "/etc/cups/ppd/$NOME.ppd"; then
+        sed -i '/\*cupsBackSide: Rotated/d' "/etc/cups/ppd/$NOME.ppd"
+    fi
 }
 
 echo ""
