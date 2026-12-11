@@ -1,0 +1,9 @@
+# Configuração real da rede local (mantenha em repositório privado)
+impressoras.json
+*.local.json
+*.bak
+
+# Pastas locais de assistentes/editor
+.agents/
+.gemini/
+.vscode/

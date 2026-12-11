@@ -1,0 +1,39 @@
+{
+  "impressoras": [
+    {
+      "nome": "IMP_RECEPCAO",
+      "ip": "192.168.0.10",
+      "modelo": "Canon MAXIFY GX7010",
+      "ppd": "everywhere",
+      "scanner": "escl-http"
+    },
+    {
+      "nome": "IMP_ADMINISTRATIVO",
+      "ip": "192.168.0.11",
+      "modelo": "EPSON L4260",
+      "ppd": "lsb/usr/epson-inkjet-printer-escpr/Epson-L4260_Series-epson-escpr-en.ppd",
+      "scanner": "escl-https"
+    },
+    {
+      "nome": "IMP_SALA_A",
+      "ip": "192.168.0.12",
+      "modelo": "EPSON L3250",
+      "ppd": "lsb/usr/epson-inkjet-printer-escpr/Epson-L3250_Series-epson-escpr-en.ppd",
+      "scanner": "epsonds"
+    },
+    {
+      "nome": "IMP_SALA_B",
+      "ip": "192.168.0.13",
+      "modelo": "Brother DCP-L2540DW",
+      "ppd": "/usr/share/cups/model/Brother/brother-DCPL2540DW-cups-en.ppd",
+      "scanner": "brscan4"
+    },
+    {
+      "nome": "IMP_SOMENTE_IMPRESSAO",
+      "ip": "192.168.0.14",
+      "modelo": "HP LaserJet Pro",
+      "ppd": "everywhere",
+      "scanner": "none"
+    }
+  ]
+}

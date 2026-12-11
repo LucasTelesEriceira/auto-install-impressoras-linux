@@ -6,7 +6,7 @@
 
 if [ "$EUID" -ne 0 ]; then
   echo "ERRO: Por favor, execute este script como Administrador (sudo)."
-  echo "Comando: sudo ./instalador_rede_escola.sh"
+  echo "Comando: sudo ./instalador_impressoras.sh"
   exit
 fi
 
@@ -14,9 +14,33 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 JSON_FILE="$SCRIPT_DIR/impressoras.json"
 
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -c|--config)
+      if [[ $# -lt 2 ]]; then
+        echo "ERRO: informe o caminho do arquivo JSON após $1."
+        exit 1
+      fi
+      JSON_FILE="$2"
+      shift 2
+      ;;
+    -h|--help)
+      echo "Uso: sudo ./instalador_impressoras.sh [--config /caminho/para/impressoras.json]"
+      exit 0
+      ;;
+    *)
+      echo "ERRO: opção desconhecida: $1"
+      echo "Uso: sudo ./instalador_impressoras.sh [--config /caminho/para/impressoras.json]"
+      exit 1
+      ;;
+  esac
+done
+
 if [ ! -f "$JSON_FILE" ]; then
     echo "ERRO: Arquivo '$JSON_FILE' não encontrado!"
-    echo "Certifique-se de manter o arquivo 'impressoras.json' na mesma pasta do script."
+    echo "Crie o seu a partir do exemplo:"
+    echo "  cp \"$SCRIPT_DIR/impressoras.example.json\" \"$SCRIPT_DIR/impressoras.json\""
+    echo "Ou informe outro arquivo com: sudo ./instalador_impressoras.sh --config /caminho/impressoras.json"
     exit 1
 fi
 

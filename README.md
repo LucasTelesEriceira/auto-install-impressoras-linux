@@ -1,39 +1,78 @@
-# Auto Instalador de Impressoras Linux (CUPS) 🖨️🐧
+# Auto Instalador de Impressoras e Scanners Linux (CUPS + SANE) 🖨️🐧
 
-Script de automação para instalação em lote de impressoras de rede (Brother, Epson, Canon) em ambientes com Linux, desenvolvido especialmente para escolas e empresas. Ele evita o trabalho manual repetitivo configurando todas as impressoras listadas via um arquivo `.json`.
+Scripts de automação para instalação em lote de **impressoras de rede (CUPS)** e **scanners de rede (SANE)** em ambientes Linux (escolas, escritórios e empresas), usando configuração externa via JSON.
 
 ## ✨ Funcionalidades
-- Instalação silenciosa de drivers nativos das marcas mais usadas (via `yay` / AUR).
-- Suporte à tecnologia moderna **Driverless (IPP Everywhere)**, ideal para as novas Canon MAXIFY, eliminando compilações lentas de drivers.
-- Atribuição automática de PPDs específicos (ex: Brother).
-- Configuração automática do papel para **A4** para evitar travamentos de página.
-- Cópias via software (`cupsManualCopies=true`), política de reenvio automático (`ErrorPolicy=retry-job`) e limpeza de workarounds antigos de duplex (`cupsBackSide`).
-- Geração de relatório ao final da execução.
 
-## ⚙️ Como Usar (Para Profissionais de TI)
+### Impressoras (`instalador_impressoras.sh`)
+- Instalação automatizada de drivers nativos (Brother, Epson, Canon) via `yay` / AUR.
+- Suporte a **Driverless (IPP Everywhere)** e PPDs específicos por fabricante.
+- Desativação do `cups-browsed` para evitar filas fantasmas `implicitclass://` que ignoram cópias, duplex e orientação.
+- Padronização de folha **A4**, cópias por software (`cupsManualCopies=true`) e política de reenvio (`ErrorPolicy=retry-job`).
 
-Diferente de scripts fechados, este projeto foi criado separando a lógica da configuração. Você pode personalizar as impressoras editando o arquivo JSON.
+### Scanners (`instalador_scanners.sh`)
+- Compatível com **Arch / Manjaro / BigLinux** (`pacman`/`yay`/`paru`), **Debian / Ubuntu** (`apt`) e **Fedora / openSUSE** (`dnf`/`zypper`).
+- Suporte a múltiplos protocolos de rede no mesmo arquivo JSON:
+  - **AirScan / eSCL (`escl-http`, `escl-https`, `escl`, `wsd`)** via `sane-airscan` (ex.: Canon MAXIFY GX70xx, Epson L4260, HP/Brother modernas).
+  - **Epson ESC/I-2 (`epsonds`)** com desativação automática do `net autodiscovery` do `epson2` (resolve o erro clássico `sane_start: Error during device I/O` em Epson EcoTank como L3250).
+  - **Brother (`brscan4`)** via `brsaneconfig4` (ex.: Brother DCP-L2540DW).
+- Remoção de duplicidade (`escl` redundante desativado no `/etc/sane.d/dll.conf`), backups automáticos (`/etc/sane.d/*.bak.*`) e modo **`--dry-run`** para simulação segura.
 
-### Passo 1: Clonar e Preparar
-1. Faça o clone deste repositório na máquina que você deseja configurar:
+---
+
+## ⚙️ Como Usar
+
+### 1. Clonar e criar sua configuração local
+O arquivo real `impressoras.json` é ignorado pelo `.gitignore` para que você nunca publique IPs ou nomes internos da sua rede por engano.
+
 ```bash
 git clone https://github.com/LucasTelesEriceira/auto-install-impressoras-linux.git
 cd auto-install-impressoras-linux
+cp impressoras.example.json impressoras.json
 ```
-2. Abra o arquivo `impressoras.json` em um editor de texto e substitua as informações de acordo com a sua rede:
-- **nome**: Nome de exibição no Linux (não use espaços).
-- **ip**: Endereço IP fixo da impressora na rede. Se deixar vazio, o script pula a instalação inteligente.
-- **modelo**: Descrição livre.
-- **ppd**: Se for uma impressora moderna na rede Wi-Fi, coloque `everywhere`. Se for antiga, aponte para o caminho absoluto do PPD (ex: `/opt/brother/...`) ou o nome interno reconhecido pelo `lpinfo -m`.
 
-### Passo 2: Executar
-Certifique-se de executar o script com permissões de Administrador:
+Edite `impressoras.json` com os equipamentos da sua rede:
+
+| Campo | Obrigatório | Descrição |
+| :--- | :--- | :--- |
+| `nome` | Sim | Nome da fila/scanner (sem espaços, ex.: `IMP_RECEPCAO`). |
+| `ip` | Sim | Endereço IP fixo na rede local. Se vazio, o equipamento é ignorado. |
+| `modelo` | Sim | Nome/modelo do equipamento (ex.: `Canon MAXIFY GX7010`). |
+| `ppd` | Impressora | `everywhere` (IPP Driverless), caminho absoluto de PPD ou driver do `lpinfo -m`. |
+| `scanner` | Opcional | `escl-http`, `escl-https`, `escl`, `wsd`, `epsonds`, `brscan4` ou `none`. Se omitido, o script tenta inferir pelo campo `modelo`. |
+| `scanner_url` | Opcional | URL customizada de eSCL/WSD (ex.: `http://192.168.0.10:8080/eSCL`). |
+| `scanner_model` | Opcional | Nome exato do modelo para `brsaneconfig4` (ex.: `DCP-L2540DW`). |
+
+### 2. Instalar Impressoras (CUPS)
 ```bash
-chmod +x instalador_rede_escola.sh
-sudo ./instalador_rede_escola.sh
+sudo ./instalador_impressoras.sh
 ```
 
-Pronto! O script vai baixar a ferramenta `jq` para ler o seu JSON, procurar e instalar os drivers, criar as impressoras no CUPS e confirmar a configuração de tamanho A4.
+### 3. Instalar Scanners (SANE)
+Você pode simular antes sem alterar o sistema:
+```bash
+bash ./instalador_scanners.sh --dry-run
+```
+
+E então aplicar a configuração (pode rodar como usuário comum — o script pede `sudo` automaticamente e roda `yay` como usuário não-root):
+```bash
+bash ./instalador_scanners.sh
+```
 
 ---
-**Nota:** O instalador foi desenhado usando o gerenciador de pacotes `yay` (Arch Linux / Manjaro / BigLinux). Se você estiver usando Debian/Ubuntu, edite a linha 29 do script `.sh` substituindo o comando pelo equivalente `apt install` e altere os nomes dos pacotes de drivers para a versão `.deb` correspondente.
+
+## 🔒 Uso com Repositório Privado de Configuração
+
+Para ambientes corporativos ou escolares, recomenda-se manter **este repositório público** apenas com os scripts e armazenar o `impressoras.json` real em um **repositório privado** separado. Ambos os scripts aceitam `--config`:
+
+```bash
+sudo ./instalador_impressoras.sh --config /caminho/repo-privado/impressoras.json
+bash ./instalador_scanners.sh --config /caminho/repo-privado/impressoras.json
+```
+
+---
+
+## 📝 Notas por Distribuição
+- **Arch / Manjaro / BigLinux:** suporte completo (incluindo instalação automática de `brscan4` via `yay`/`paru`).
+- **Debian / Ubuntu / Fedora / openSUSE:** o `instalador_scanners.sh` instala `sane`, `sane-airscan` e `jq` automaticamente; para scanners Brother antigos que exigem `brscan4`, instale o pacote `.deb`/`.rpm` oficial do site da Brother e rode o script novamente.
+- O `instalador_impressoras.sh` usa `yay` por padrão para drivers de impressão; em Debian/Ubuntu, substitua a linha de instalação de pacotes pelo equivalente `apt`.
